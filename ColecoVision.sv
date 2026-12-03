@@ -232,7 +232,8 @@ parameter CONF_STR = {
 	"P1-, or PURPLE btn + Reset port);",	
 	"P1-,-Atari Jaguar,;",
 	"P1-,-SNES NTT Data,;",
-	"P1-,-Atari 5200,;",
+	"P1-,-Atari 5200/Intellivision,;",
+	"P1-,-Atari Keypad/7800,;",
 	"P1-,-Sega SG-1000,;",
 	"-;",
 	//END LLAPI	
@@ -286,12 +287,13 @@ wire [31:0] joy_usb_0, joy_usb_1;
 //LLAPI
 
 //LLAPI: Info pop-up
-reg llapi_info_req;
-reg [7:0] llapi_info;
+wire llapi_info_req = 1'b0;
+wire [7:0] llapi_info = 8'd0;
 //LLAPI
 
-wire [31:0] joy0 = joy_ll_a;
-wire [31:0] joy1 = joy_ll_b;
+wire [31:0] joy0, joy1;
+wire llapi_osd;
+wire [10:0] ps2_key;
 
 wire        ioctl_download;
 wire  [7:0] ioctl_index;
@@ -317,290 +319,29 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 	.ioctl_addr(ioctl_addr),
 	.ioctl_dout(ioctl_dout),
 	//LLAPI
-	.joystick_0(joy0_usb_0),
-	.joystick_1(joy1_usb_1),
+	.joystick_0(joy_usb_0),
+	.joystick_1(joy_usb_1),
 	.info_req(llapi_info_req),
 	.info(llapi_info),
+	.ps2_key(ps2_key)
 	//LLAPI
 );
 
 //////////////////   LLAPI   ///////////////////
 
-wire [31:0] llapi_buttons, llapi_buttons2;
-wire [71:0] llapi_analog, llapi_analog2;
-wire [7:0]  llapi_type, llapi_type2;
-wire llapi_en, llapi_en2;
-
-wire llapi_latch_o, llapi_latch_o2, llapi_data_o, llapi_data_o2;
-
-// LLAPI Indexes:
-// 0 = D+    = P1 Latch
-// 1 = D-    = P1 Data
-// 2 = TX-   = LLAPI Enable
-// 3 = GND_d = N/C
-// 4 = RX+   = P2 Latch
-// 5 = RX-   = P2 Data
-
-
-always_comb begin
-		USER_OUT[0] = llapi_latch_o;
-		USER_OUT[1] = llapi_data_o;
-		USER_OUT[2] = OSD_STATUS; // LED for Blister
-		USER_OUT[4] = llapi_latch_o2;
-		USER_OUT[5] = llapi_data_o2;
-end
-
-
-//Port 1 conf
-LLAPI llapi
-(
-	.CLK_50M(CLK_50M),
-	.LLAPI_SYNC(vblank),
-	.IO_LATCH_IN(USER_IN[0]),
-	.IO_LATCH_OUT(llapi_latch_o),
-	.IO_DATA_IN(USER_IN[1]),
-	.IO_DATA_OUT(llapi_data_o),
-	.ENABLE(~OSD_STATUS),
-	.LLAPI_BUTTONS(llapi_buttons),
-	.LLAPI_ANALOG(llapi_analog),
-	.LLAPI_TYPE(llapi_type),
-	.LLAPI_EN(llapi_en)
+coleco_llapi_bridge llapi_bridge (
+    .clk_50(CLK_50M), .clk_core(clk_sys),
+    .reset(reset | ~pll_locked), .osd_open(OSD_STATUS), .vblank(vblank),
+    .user_in(USER_IN), .user_out(USER_OUT),
+    .usb0(joy_usb_0), .usb1(joy_usb_1),
+    .joystick0(joy0), .joystick1(joy1), .osd_chord(llapi_osd)
 );
 
-//Port 2 conf
-LLAPI llapi2
-(
-	.CLK_50M(CLK_50M),
-	.LLAPI_SYNC(vblank),
-	.IO_LATCH_IN(USER_IN[4]),
-	.IO_LATCH_OUT(llapi_latch_o2),
-	.IO_DATA_IN(USER_IN[5]),
-	.IO_DATA_OUT(llapi_data_o2),
-	.ENABLE(~OSD_STATUS),
-	.LLAPI_BUTTONS(llapi_buttons2),
-	.LLAPI_ANALOG(llapi_analog2),
-	.LLAPI_TYPE(llapi_type2),
-	.LLAPI_EN(llapi_en2)
+wire [11:0] kb1_keys, kb2_keys;
+coleco_keypad_keyboard keypad_keyboard (
+    .clk(clk_sys), .reset(reset), .enabled(~OSD_STATUS), .ps2_key(ps2_key),
+    .p1_keys(kb1_keys), .p2_keys(kb2_keys)
 );
-
-reg llapi_button_pressed, llapi_button_pressed2;
-
-always @(posedge CLK_50M) begin
-        if (reset) begin
-                llapi_button_pressed  <= 0;
-                llapi_button_pressed2 <= 0;
-	end else begin
-	       	if (|llapi_buttons)
-                	llapi_button_pressed  <= 1;
-        	if (|llapi_buttons2)
-                	llapi_button_pressed2 <= 1;
-	end
-end
-
-/*
-//llapi status detection wip
-//LLAPI Port 1 Atari mode
-//LLAPI Port 1 Searching
-//LLAPI Port 1 Detected
-//LLAPI Port 2 Atari mode
-//LLAPI Port 2 Searching
-//LLAPI Port 2 Detected
-
-reg old_llapi_status;
-wire toggle_llapi = ~old_llapi_status && llapi_en;
-
-assign llapi_info_req = llapi_enabled | llapi_disabled;
-
-always_comb begin
-	llapi_info = 8'd0;
-	if (llapi_enabled)
-		info = 8'd1;
-	if (llapi_disabled)
-		info = 8'd2;
-end
-
-reg [31:0] timer;
-
-always @(posedge CLK_50M) begin
-		old_llapi_status <= llapi_en;
-		if (old_llapi_status == ~llapi_en) begin
-			if (status[53] && ~old_resetsw)
-			timer <= 1_000_000;
-			if (|timer)
-				timer <= timer - 1'd1;
-		end
-end*/
-
-
-// controller id is 0 if there is either an Atari controller or no controller
-// if id is 0, assume there is no controller until a button is pressed
-// also check for 255 and treat that as 'no controller' as well
-wire use_llapi  = llapi_en  && ((|llapi_type  && ~(&llapi_type))  || llapi_button_pressed);
-wire use_llapi2 = llapi_en2 && ((|llapi_type2 && ~(&llapi_type2)) || llapi_button_pressed2);
-
-
-//Controller string provided by core for reference (order is important)
-//Controller specific mapping based on type. More info here : https://docs.google.com/document/d/12XpxrmKYx_jgfEPyw-O2zex1kTQZZ-NSBdLO2RQPRzM/edit
-//llapi_Buttons id are HID id - 1
-
-// "J1,Fire 1,Fire 2,*,#,0,1,2,3,4,5,6,7,8,9,Purple Tr,Blue Tr;",
-
-//Port 1 mapping
-
-wire [31:0] joy_ll_a;
-wire a_left, a_right, a_down, a_up;
-
-always_comb begin
-	// button layout for Coleco controller (spinner not supported)
-	if (llapi_type == 1 || llapi_type == 34) begin
-		joy_ll_a = {
-			12'b0, llapi_buttons[3], llapi_buttons[2], // Blue Tr, Purple Tr
-			llapi_buttons[16],llapi_buttons[15], llapi_buttons[14], llapi_buttons[13],llapi_buttons[12], // 9, 8, 7, 6, 5
-			llapi_buttons[11], llapi_buttons[10],llapi_buttons[9], llapi_buttons[8], llapi_buttons[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons[19], llapi_buttons[17], // #, *
-			llapi_buttons[1], llapi_buttons[0], // Fire 2, Fire 1
-			llapi_buttons[27], llapi_buttons[26], llapi_buttons[25], llapi_buttons[24] // d-pad
-		};
-	// button layout for Jaguar controller
-	end else if (llapi_type == 11) begin
-		joy_ll_a = {
-			12'b0, llapi_buttons[4], llapi_buttons[5], // Blue Tr, Purple Tr
-			llapi_buttons[16],llapi_buttons[15], llapi_buttons[14], llapi_buttons[13],llapi_buttons[12], // 9, 8, 7, 6, 5
-			llapi_buttons[11], llapi_buttons[10],llapi_buttons[9], llapi_buttons[8], llapi_buttons[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons[19], llapi_buttons[17], // #, *
-			llapi_buttons[7], llapi_buttons[0], // Fire 2, Fire 1
-			llapi_buttons[27], llapi_buttons[26], llapi_buttons[25], llapi_buttons[24] // d-pad
-		};
-	// button layout for NTT SNES controller
-	end else if (llapi_type == 47 || llapi_type == 27) begin
-		joy_ll_a = {
-			12'b0, llapi_buttons[3], llapi_buttons[2], // Blue Tr, Purple Tr
-			llapi_buttons[16],llapi_buttons[15], llapi_buttons[14], llapi_buttons[13],llapi_buttons[12], // 9, 8, 7, 6, 5
-			llapi_buttons[11], llapi_buttons[10],llapi_buttons[9], llapi_buttons[8], llapi_buttons[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons[19], llapi_buttons[17], // #, *
-			llapi_buttons[1] || llapi_buttons[7] , llapi_buttons[0] || llapi_buttons[6], // Fire 2, Fire 1
-			llapi_buttons[27], llapi_buttons[26], llapi_buttons[25], llapi_buttons[24] // d-pad
-		};
-	// button layout for Atari 5200 controller
-	end else if (llapi_type == 6) begin
-		joy_ll_a = {
-			14'b0, // Blue Tr, Purple Tr
-			llapi_buttons[16],llapi_buttons[15], llapi_buttons[14], llapi_buttons[13],llapi_buttons[12], // 9, 8, 7, 6, 5
-			llapi_buttons[11], llapi_buttons[10],llapi_buttons[9], llapi_buttons[8], llapi_buttons[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons[19], llapi_buttons[17], // #, *
-			llapi_buttons[1], llapi_buttons[0], // Fire 2, Fire 1
-			a_up, a_down, a_left, a_right // d-pad
-		};
-	end else begin
-		joy_ll_a = {
-			12'b0, llapi_buttons[3], llapi_buttons[2], // Blue Tr, Purple Tr
-			llapi_buttons[16],llapi_buttons[15], llapi_buttons[14], llapi_buttons[13],llapi_buttons[12], // 9, 8, 7, 6, 5
-			llapi_buttons[11], llapi_buttons[10],llapi_buttons[9], llapi_buttons[8], llapi_buttons[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons[19], llapi_buttons[17], // #, *
-			llapi_buttons[1] || llapi_buttons[7] , llapi_buttons[0] || llapi_buttons[6], // Fire 2, Fire 1
-			llapi_buttons[27], llapi_buttons[26], llapi_buttons[25], llapi_buttons[24] // d-pad
-		};
-	end
-end
-
-wire [7:0] joy_ll_ax = llapi_analog[7:0]; //Left stick X;
-wire [7:0] joy_ll_ay = llapi_analog[15:8]; //Left stick Y;
-
-always_comb begin
-	if (llapi_type == 6) begin
-	//If directions dont work, we can lower the bounderies. 100 and 20 might be a good alternative. To be tested based on feedback from community
-		a_right = (joy_ll_ax > 200) ? 1 : 0;
-		a_left = (joy_ll_ax < 50) ? 1 : 0;
-		a_down = (joy_ll_ay > 200) ? 1 : 0; 
-		a_up = (joy_ll_ay < 50) ? 1 : 0;				
-	end else begin
-		a_right = 0;
-		a_left = 0;
-		a_down = 0;
-		a_up = 0;
-	end
-end
-
-//Port 2 mapping
-
-wire [31:0] joy_ll_b;
-wire b_left, b_right, b_down, b_up;
-
-always_comb begin
-		// button layout for Coleco controller (spinner not supported)
-	if (llapi_type2 == 1 || llapi_type2 == 34) begin
-		joy_ll_b = {
-			12'b0, llapi_buttons2[3], llapi_buttons2[2], // Blue Tr, Purple Tr
-			llapi_buttons2[16],llapi_buttons2[15], llapi_buttons2[14], llapi_buttons2[13],llapi_buttons2[12], // 9, 8, 7, 6, 5
-			llapi_buttons2[11], llapi_buttons2[10],llapi_buttons2[9], llapi_buttons2[8], llapi_buttons2[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons2[19], llapi_buttons2[17], // #, *
-			llapi_buttons2[1], llapi_buttons2[0], // Fire 2, Fire 1
-			llapi_buttons2[27], llapi_buttons2[26], llapi_buttons2[25], llapi_buttons2[24] // d-pad
-		};
-	// button layout for Jaguar controller
-	end else if (llapi_type2 == 11) begin
-		joy_ll_b = {
-			12'b0, llapi_buttons2[4], llapi_buttons2[5], // Blue Tr, Purple Tr
-			llapi_buttons2[16],llapi_buttons2[15], llapi_buttons2[14], llapi_buttons2[13],llapi_buttons2[12], // 9, 8, 7, 6, 5
-			llapi_buttons2[11], llapi_buttons2[10],llapi_buttons2[9], llapi_buttons2[8], llapi_buttons2[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons2[19], llapi_buttons2[17], // #, *
-			llapi_buttons2[7], llapi_buttons2[0], // Fire 2, Fire 1
-			llapi_buttons2[27], llapi_buttons2[26], llapi_buttons2[25], llapi_buttons2[24] // d-pad
-		};
-	// button layout for NTT SNES controller
-	end else if (llapi_type2 == 47 || llapi_type2 == 27) begin
-		joy_ll_b = {
-			12'b0, llapi_buttons2[3], llapi_buttons2[2], // Blue Tr, Purple Tr
-			llapi_buttons2[16],llapi_buttons2[15], llapi_buttons2[14], llapi_buttons2[13],llapi_buttons2[12], // 9, 8, 7, 6, 5
-			llapi_buttons2[11], llapi_buttons2[10],llapi_buttons2[9], llapi_buttons2[8], llapi_buttons2[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons2[19], llapi_buttons2[17], // #, *
-			llapi_buttons2[1] || llapi_buttons2[7], llapi_buttons2[0] || llapi_buttons2[6], // Fire 2, Fire 1
-			llapi_buttons2[27], llapi_buttons2[26], llapi_buttons2[25], llapi_buttons2[24] // d-pad
-		};
-	// button layout for Atari 5200 controller
-	end else if (llapi_type2 == 6) begin
-		joy_ll_b = {
-			14'b0, // Blue Tr, Purple Tr
-			llapi_buttons2[16],llapi_buttons2[15], llapi_buttons2[14], llapi_buttons2[13],llapi_buttons2[12], // 9, 8, 7, 6, 5
-			llapi_buttons2[11], llapi_buttons2[10],llapi_buttons2[9], llapi_buttons2[8], llapi_buttons2[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons2[19], llapi_buttons2[17], // #, *
-			llapi_buttons2[1], llapi_buttons2[0], // Fire 2, Fire 1
-			b_up, b_down, b_left, b_right // d-pad
-		};
-	end else begin
-		joy_ll_b = {
-			12'b0, llapi_buttons2[3], llapi_buttons2[2], // Blue Tr, Purple Tr
-			llapi_buttons2[16],llapi_buttons2[15], llapi_buttons2[14], llapi_buttons2[13],llapi_buttons2[12], // 9, 8, 7, 6, 5
-			llapi_buttons2[11], llapi_buttons2[10],llapi_buttons2[9], llapi_buttons2[8], llapi_buttons2[18],  // 4, 3, 2, 1, 0 
-			llapi_buttons2[19], llapi_buttons2[17], // #, *
-			llapi_buttons2[1] || llapi_buttons2[7], llapi_buttons2[0] || llapi_buttons2[6], // Fire 2, Fire 1
-			llapi_buttons2[27], llapi_buttons2[26], llapi_buttons2[25], llapi_buttons2[24] // d-pad
-		};		
-	end
-end
-
-wire [7:0] joy_ll_bx = llapi_analog2[7:0]; //Left stick X;
-wire [7:0] joy_ll_by = llapi_analog2[15:8]; //Left stick Y;
-
-always_comb begin
-	if (llapi_type2 == 6) begin
-		//If directions dont work, we can lower the bounderies. 100 and 20 might be a good alternative. To be tested based on feedback from community
-		b_right = (joy_ll_bx > 200) ? 1 : 0;
-		b_left = (joy_ll_bx < 50) ? 1 : 0;
-		b_down = (joy_ll_by > 200) ? 1 : 0; 
-		b_up = (joy_ll_by < 50) ? 1 : 0;				
-	end else begin
-		b_right = 0;
-		b_left = 0;
-		b_down = 0;
-		b_up = 0;
-	end
-end
-
-//Assign (DOWN + START + FIRST BUTTON) Combinaison to bring the OSD up - P1 and P2 ports.
-wire llapi_osd = (llapi_buttons[26] & llapi_buttons[5] & llapi_buttons[0]) || (llapi_buttons2[26] & llapi_buttons2[5] & llapi_buttons2[0]);
-
-
 
 /////////////////  RESET  /////////////////////////
 
@@ -805,8 +546,11 @@ video_mixer #(.LINE_LENGTH(290), .GAMMA(1)) video_mixer
 
 ////////////////  Control  ////////////////////////
 
-wire [0:19] keypad0 = {joya[8],joya[9],joya[10],joya[11],joya[12],joya[13],joya[14],joya[15],joya[16],joya[17],joya[6],joya[7],joya[18],joya[19],joya[3],joya[2],joya[1],joya[0],joya[4],joya[5]};
-wire [0:19] keypad1 = {joyb[8],joyb[9],joyb[10],joyb[11],joyb[12],joyb[13],joyb[14],joyb[15],joyb[16],joyb[17],joyb[6],joyb[7],joyb[18],joyb[19],joyb[3],joyb[2],joyb[1],joyb[0],joyb[4],joyb[5]};
+// Preserve the upstream keyboard-to-keypad bindings for logical P1 and P2.
+wire [19:0] joya_kb = joya[19:0] | {2'b0, kb1_keys[9:0], kb1_keys[11], kb1_keys[10], 6'b0};
+wire [19:0] joyb_kb = joyb[19:0] | {2'b0, kb2_keys[9:0], kb2_keys[11], kb2_keys[10], 6'b0};
+wire [0:19] keypad0 = {joya_kb[8],joya_kb[9],joya_kb[10],joya_kb[11],joya_kb[12],joya_kb[13],joya_kb[14],joya_kb[15],joya_kb[16],joya_kb[17],joya_kb[6],joya_kb[7],joya_kb[18],joya_kb[19],joya_kb[3],joya_kb[2],joya_kb[1],joya_kb[0],joya_kb[4],joya_kb[5]};
+wire [0:19] keypad1 = {joyb_kb[8],joyb_kb[9],joyb_kb[10],joyb_kb[11],joyb_kb[12],joyb_kb[13],joyb_kb[14],joyb_kb[15],joyb_kb[16],joyb_kb[17],joyb_kb[6],joyb_kb[7],joyb_kb[18],joyb_kb[19],joyb_kb[3],joyb_kb[2],joyb_kb[1],joyb_kb[0],joyb_kb[4],joyb_kb[5]};
 wire [0:19] keypad[2] = '{keypad0,keypad1};
 
 reg [3:0] ctrl1[2] = '{'0,'0};
