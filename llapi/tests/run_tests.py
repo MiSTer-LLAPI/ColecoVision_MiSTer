@@ -82,7 +82,7 @@ def main():
             run(name + "_compile", [compiler, "-g2012", "-s", top, *parameters,
                                     "-o", str(executable), *sources])
             passed(name, run(name, [runtime, str(executable)]))
-        passed("cdc_inventory", run("cdc_inventory", ["tclsh", "llapi/tests/test_cdc_constraints.tcl", "rtl/llapi_cdc.sdc"]))
+        passed("cdc_inventory", run("cdc_inventory", ["tclsh", "llapi/tests/test_cdc_constraints.tcl", "rtl/llapi_cdc.sdc", "files.qip"]))
         paths = set(rtl + ["ColecoVision.sv", "files.qip", "rtl/llapi_cdc.sdc"])
         paths.update(CANONICAL)
         paths.update(native["native_files_compared"])

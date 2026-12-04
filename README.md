@@ -5,7 +5,7 @@
 This candidate combines the upstream source at
 `af4d36f3440a2b77f75944ad931f8f58622d12a6` with the existing LLAPI 1.2
 integration. **P1/P2 inputs are now selected manually** in Controller Inputs;
-Controller Guide records report presence before the OSD opens and never
+Controller Guide records the identified controller before the OSD opens and never
 changes those choices. See [the candidate contract](llapi/CONTROLLER_PROFILES.md)
 for the eight existing maps, Generic raw, USB composition and limitations.
 
@@ -14,6 +14,9 @@ keyboard helper also retains its existing reset/OSD release behavior.
 This source candidate has not yet been compiled or tested on hardware. Its
 future experimental destination is `_SNAC+LLAPI Enhanced/_Experimental`.
 The installation instructions below describe the original upstream core.
+
+The separate [Quartus 17.0.2 build recipe](llapi/BUILD-RECIPE.md) is prepared
+for review. It has not been used to compile this Coleco candidate.
 
 ## General description
 

@@ -162,10 +162,15 @@
   "native_keyboard": "Original key bindings and logical-player placement, via the existing byte-identical LLAPI reset/OSD release helper.",
   "native_savestates": "Original eight-slot frontend, info messages, storage route, machine and memory implementation preserved; no LLAPI popup competes with save-state info.",
   "native_declared_quartus": "17.0.2 Standard Edition",
-  "native_qsf_restored": true,
-  "toolchain_selected_for_build": null,
+  "native_qsf_restored": false,
+  "toolchain_selected_for_build": {
+    "image": "raetro/quartus@sha256:55442b161163dc7723e3d4917ce046fcb682478365fe9320756c9a4ae7d7d4ce",
+    "required_version": "17.0.2 Build 602 Lite Edition",
+    "version_verified_for_sms_run": 47417227582,
+    "coleco_compiled": false
+  },
   "native_multicorner_setting": "OFF; a later build wrapper must run explicit multicorner STA without relaxing source constraints.",
-  "inherited_build_recipe": "Explicitly blocked in this candidate: build_candidate.py exits2 before any compiler/artifact action; manual-only workflow exits2. Historical recipe remains in parent01d9247c and is not approved for native17/raw48.",
+  "inherited_build_recipe": "Replaced only in isolated local recipe branch with native17/raw48 workflow, strict evidence gates and mandatory current-source functional receipt; no Coleco compiler run has occurred.",
   "planned_binary_name": "ColecoVision_Upstream_LLAPI12_Experimental_20261204.rbf",
   "destination": "_SNAC+LLAPI Enhanced/_Experimental",
   "existing_binary_replaced": false,
@@ -184,5 +189,24 @@
     "https://bliss-box.com/pages/integration",
     "https://github.com/MiSTer-devel/Main_MiSTer/blob/5aed6c86986fb84eb2087ac7958750b94d952c8c/menu.cpp"
   ],
-  "build_recipe_blocked": true
+  "build_recipe_blocked": false,
+  "source_candidate_before_recipe": {
+    "commit": "4f95d7d00577f43ae6ff36de42c57f735cff897b",
+    "tree": "b2ec01a5942c4f75e72c3c8b35e5af0e7782f7c0",
+    "draft_pr": "https://github.com/MiSTer-LLAPI/ColecoVision_MiSTer/pull/1"
+  },
+  "qsf_build_change": {
+    "setting": "LAST_QUARTUS_VERSION",
+    "upstream": "17.0.2 Standard Edition",
+    "selected": "17.0.2 Lite Edition",
+    "only_native_qsf_change": true,
+    "preserves_newlines_and_all_other_bytes": true
+  },
+  "build_recipe_review_status": "Prepared locally for review; not published or launched.",
+  "build_helper_reference": {
+    "repository": "MiSTer-LLAPI/SMS_MiSTer",
+    "commit": "b61fec67b3fb359f96d1980230220e3f63658da4",
+    "tree": "56aab2fbc6fc801b36803d9d7f2cbd9ddc148331",
+    "contract": "Same immutable compiler, version gate, original report retention, negative timing and fatal-constraint rejection; project paths and provenance explicitly adapted for Coleco."
+  }
 }

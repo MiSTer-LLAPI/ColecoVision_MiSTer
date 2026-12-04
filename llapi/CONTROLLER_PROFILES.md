@@ -179,19 +179,20 @@ CPU/audio/video state restores correctly on real hardware.
 
 ## Build and hardware work still pending
 
-The QSF was restored byte-for-byte to upstream, including its declared
-**17.0.2 Standard Edition** metadata. This is separate from the edition/image
-that a future real build will validate. The inherited controller-profiles
-workflow and build helper are **explicitly blocked** in this candidate. The
-helper exits2 before any compiler or artifact action, and the manual-only
-workflow exits with a clear build-recipe-pending error. The old recipe remains
-in parent01d9247c; it cannot certify this native17/raw48/102-bound source.
-Two focused regressions execute these entrypoints with sentinel compiler tools
-and require no compiler call, build receipt or RBF.
-The native multicorner option is OFF, so a later reviewed wrapper must request
-explicit multicorner STA and preserve the original reports without weakening
-source or acceptance gates. Query official master again before build and
-publication, and integrate any subsequent commits first.
+The published source candidate at4f95d7 keeps the old compiler recipe blocked.
+This separate recipe branch prepares the [native17 build contract](BUILD-RECIPE.md)
+for review without publishing it or launching Quartus. The upstream declares
+**17.0.2 Standard Edition**. The recipe explicitly changes only that QSF edition
+declaration to **17.0.2 Lite Edition**, matching the pinned image already probed
+in the SMS build. Every other upstream QSF byte and all native SDC files remain
+unchanged. Any tracked-byte mutation during the eventual build remains fatal.
+
+The wrapper requires a complete functional receipt whose hashes match the
+current source, queries official master before and after the image download,
+verifies the exact compiler version and runs explicit multicorner STA. It
+preserves original reports and any freshly generated RBF even when a gate
+rejects the build. No Quartus, timing, physical CDC or hardware result for
+Coleco follows from the helper tests or the previous SMS build.
 
 [HARDWARE-TEST.pt.md](HARDWARE-TEST.pt.md) describes the pending physical checks.
 Controller/cable/adapter/firmware availability for this Coleco candidate still

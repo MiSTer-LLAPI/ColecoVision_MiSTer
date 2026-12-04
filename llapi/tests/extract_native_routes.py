@@ -85,8 +85,14 @@ def extract(root: Path, destination: Path):
                     "rtl/pll.v", "rtl/pll/pll_0002.v", "rtl/savestate.sv", "rtl/savestate_keys.sv",
                     "rtl/cv_console.vhd", "rtl/cv_ctrl.vhd"]
     for path in native_files:
-        assert (root / path).read_bytes() == git_source(root, path), "Native file changed: " + path
-    assert 'LAST_QUARTUS_VERSION "17.0.2 Standard Edition"' in (root / "ColecoVision.qsf").read_text()
+        expected = git_source(root, path)
+        if path == "ColecoVision.qsf":
+            original = b'LAST_QUARTUS_VERSION "17.0.2 Standard Edition"'
+            selected = b'LAST_QUARTUS_VERSION "17.0.2 Lite Edition"'
+            assert expected.count(original) == 1
+            expected = expected.replace(original, selected, 1)
+        assert (root / path).read_bytes() == expected, "Native file changed outside the reviewed QSF edition edit: " + path
+    assert 'LAST_QUARTUS_VERSION "17.0.2 Lite Edition"' in (root / "ColecoVision.qsf").read_text()
     assert '.output_clock_frequency0("42.666000 MHz")' in (root / "rtl/pll/pll_0002.v").read_text()
     bridge = (root / "rtl/coleco_llapi_bridge.sv").read_text()
     assert ".CLK_50M(clk_50)" in bridge and ".LLAPI_SYNC(vblank_sync)" in bridge
@@ -168,6 +174,7 @@ endmodule
 '''
     destination.write_text(emitted)
     return {"upstream": UPSTREAM, "llapi_parent": LLAPI_PARENT,
+            "reviewed_qsf_change": "Only LAST_QUARTUS_VERSION Standard-to-Lite; every other upstream QSF byte preserved",
             "native_tail_sha256": hashlib.sha256(source[source.index(reset):].encode()).hexdigest(),
             "native_files_compared": native_files,
             "canonical_files_compared": list(CANONICAL),
