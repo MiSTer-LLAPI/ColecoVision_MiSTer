@@ -2,20 +2,46 @@
 
 ## Status
 
-This work starts from `MiSTer-LLAPI/ColecoVision_MiSTer` commit
-`3f78d7fa4ebdd8aafc83eb49d815721ca0615954`. It adds explicit profiles and repairs
-the input selection/transport around the existing Coleco implementation.
-Controller identity selects the profile independently for each physical port.
-There is no manual profile selector.
+This Enhanced 1.2 variant extends the published controller-profile source
+`MiSTer-LLAPI/ColecoVision_MiSTer` at
+`5a4bbe57649de22e2c7466b55b72bf3dbecdfc40`. It preserves all eight controller
+profiles, USB composition, the native keypad encoder, keyboard bindings and
+player swap. Controller identity selects the profile independently per port;
+there is no manual profile selector.
 
-Functional simulations pass. **Quartus compilation, fitting, full-path CDC and
-timing analysis, and tests on real MiSTer/adapter/controllers remain pending.**
-No RBF was built or distributed by this change. Synthetic reports in the tests
-are examples of the selected data contract, not captures from real hardware.
+The previous experimental RBF remains available beside the separately named
+`ColecoVision_LLAPI12_Experimental_20261204.rbf`. The functional, compiler and
+timing evidence belongs to each exact source commit and binary, not to the
+filename alone. This source does not claim full physical CDC acceptance or
+successful tests on real MiSTer/adapter/controllers. Synthetic reports test the
+selected data contract and are not captures from hardware. A failed timing gate
+must remain visible even if compilation produces an experimental RBF.
 
-The legacy LLAPI serial engine is retained. It has not been replaced by the
-Enhanced 1.2 engine used in the Jaguar work, and this branch must not be labelled
-as an Enhanced 1.2 build. The protocol's bus timing values are unchanged.
+## Enhanced LLAPI 1.2 transport
+
+`llapi/rtl/llapi_protocol.sv` is the exact Enhanced 1.2 transport already used by
+the native Jaguar/Intellivision/Atari 5200 work. Its SHA-256 is
+`e25b23648bab350b452ddf95bc0c02bc0d53407a7751d3ca95de125f6c5de88a`.
+The project compiles it and `llapi/rtl/llapi_controller_port.sv`; the previous
+`rtl/llapi.sv` is removed from this variant and from the compiled file set.
+
+The shared adapter enables immediate repolling, retains the extended poll ACK
+on physical port 1 only, and disables automatic mode writes and the command
+interface. No rumble, firmware configuration or new controller command support
+is claimed. It exports the complete status report and invalidates ownership on
+link faults. The adapter preserves all 24 raw buttons and all 72 raw analog/HAT
+bits. It normalizes derived direction buttons using the whole HAT byte: only
+0–7 are directions, so malformed values such as 16 and 255 remain neutral.
+The canonical transport itself is not patched for this integration.
+
+The transport rejects identities `0x00`, `0xf1`, `0xfe` and `0xff`; these release
+LLAPI ownership to USB. In particular, the old ambiguous ID-0 activity fallback
+is no longer available on the physical LLAPI link. The eight explicit profiles
+below retain their mappings. A partial replacement report keeps the previous
+complete snapshot coherent until a full replacement arrives or the receive/link
+watchdog expires. It cannot publish a new identity with old button or axis data.
+Reset and OSD disable flush the transport and existing CDC mailboxes; reconnect
+requires a fresh complete report.
 
 ## Controller mappings
 
@@ -58,11 +84,10 @@ raw 1/7 for Fire 2, raw 2/3 for Purple/Blue, the existing keypad positions and
 HAT. This preserves existing behaviour without establishing new compatibility
 claims for every possible controller ID.
 
-ID 255 is invalid. Legacy ID-0 Atari activity detection is kept within the
-current valid connection: an empty ID-0 report cannot take ownership from USB;
-after activity, release reports keep ownership until disconnect, an incomplete
-report, reset, OSD or an identity change clears the session. A complete new
-report is required before LLAPI can take ownership again.
+Other generic controller IDs remain available only when accepted by the 1.2
+transport. The rejected IDs and USB fallback are described above. Decoder-only
+unit tests retain the previous ID-0 mapping checks to detect accidental changes
+to the shared mapping module; they do not enable ID 0 on the physical link.
 
 ### Axes and special controls
 
@@ -88,13 +113,12 @@ are corrected, and USB now reaches the game when LLAPI is unavailable. The
 Coleco keypad's original priority encoder and electrical pin mapping are
 unchanged, including Purple/Blue encoding and single-key priority behaviour.
 
-The old driver published the type at byte 0 and buttons/axes at byte 12. It now
-commits the type, buttons and axes together and exposes `LLAPI_VALID` and
-`LLAPI_UPDATE`. An identity change revokes old ownership while the rest of the
-report is still arriving. Aborted reports, communication timeout and disable
-also invalidate it. Initialization while disabled is deterministic. HAT values
-outside 0–7 are neutral, including values such as 16 that previously aliased a
-direction. The wire protocol command/timing constants remain unchanged.
+The Enhanced 1.2 engine publishes identity, buttons and axes together after a
+complete status report. `LLAPI_VALID` denotes that snapshot and `LLAPI_UPDATE`
+marks publication or fault notification. The adapter's validity is explicitly
+gated by the engine's link-fault indication. Coherent report retention,
+receive-start qualification, receive timeout and recovery are exercised through
+the actual open-drain wire pins, not by forcing internal registers.
 
 The 50 MHz decoder produces native Coleco inputs, an ownership mask and the OSD
 flag. A four-phase request/acknowledge mailbox transfers these together to the
@@ -141,12 +165,16 @@ records source hashes and separate logs in `VALIDATION.json` and reports:
 - Mailbox widths 1, 41 and 112, asynchronous clock ratios, stopped destination
   clock, coalescing, a disconnect/reconnect barrier and reset.
 - Nineteen complete reports through two actual serial engines and open-drain
-  peers, mixed controllers, USB ownership, release, legacy gamepads, ID-0
-  activity, invalid ID, partial abort, timeout and OSD.
+  peers, mixed controllers, USB ownership, release, generic gamepads, ID-0
+  rejection, invalid ID, partial abort/watchdog, timeout and OSD.
 - Exact Tcl constraint coverage and rejection of missing, duplicate or
   ambiguous register selections. This is a Tcl mock, not Quartus verification.
-- Real-wrapper USB/port/swap connections, unchanged native keypad encoder and
-  unchanged serial timing values against the pinned base revision.
+- Real-wrapper USB/port/swap connections and unchanged native keypad encoder.
+- Both production ACK configurations with 83/82 independent pin assertions:
+  all 24 button/72 analog bits, HAT 0–7/16/255, consecutive-high receive-start
+  qualification after noise, immediate repoll, error identities, coherent
+  partial frames, receive watchdog, reconnect and disable/reenable.
+- The exact 1.2 engine hash, adapter binding and compiled QIP file set.
 
 The full wrapper contains VHDL/vendor modules and existing SystemVerilog array
 constructs outside these simulation targets. These tests are not a substitute
@@ -158,7 +186,7 @@ for compiling the complete project with Quartus.
 
 ## Experimental compilation workflow
 
-The `feature/llapi-controller-profiles` branch has a workflow that runs the
+The `feature/llapi12-controller-profiles` branch has a workflow that runs the
 functional regression first, then compiles the explicit `ColecoVision` revision
 in a digest-pinned Quartus container. To reproduce the compile locally:
 
@@ -167,7 +195,8 @@ python3 llapi/build_candidate.py --revision ColecoVision --output /tmp/ColecoVis
 ```
 
 Use a new empty output directory and a clean committed source tree. The helper
-records the source commit/tree, hashes of all tracked inputs, original compiler
+records `driver_version: "1.2"`, the canonical driver path/hash, the source
+commit/tree, hashes of all tracked inputs, original compiler
 reports, generated build ID, and any newly generated RBF. A fresh RBF is retained
 even if compilation or timing later fails; stale or empty files are never accepted.
 The workflow uploads this evidence on failure as well as success.

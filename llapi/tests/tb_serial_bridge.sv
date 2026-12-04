@@ -53,7 +53,9 @@ module tb_serial_bridge #(
         next0=wanted(kind,golden,usb0);pending0=1;
         peer0.exchange(payload);#1;
         if(joystick0!==next0) $fatal(1,"P1 report %0d got%h wanted%h",payload[7:0],joystick0,next0);
-        if(!dut.port[0].report_valid || dut.port[0].raw_type!==payload[7:0]
+        if(kind==5) begin
+            if(dut.port[0].report_valid) $fatal(1,"P1 invalid status retained ownership");
+        end else if(!dut.port[0].report_valid || dut.port[0].raw_type!==payload[7:0]
            || dut.port[0].raw_buttons[23:0]!==payload[31:8] || dut.port[0].raw_analog!==payload[103:32])
             $fatal(1,"P1 did not receive complete exact13-byte fixture");
         previous0=next0;pending0=0;completed_reports=completed_reports+1;
@@ -62,7 +64,9 @@ module tb_serial_bridge #(
         next1=wanted(kind,golden,usb1);pending1=1;
         peer1.exchange(payload);#1;
         if(joystick1!==next1) $fatal(1,"P2 report %0d got%h wanted%h",payload[7:0],joystick1,next1);
-        if(!dut.port[1].report_valid || dut.port[1].raw_type!==payload[7:0]
+        if(kind==5) begin
+            if(dut.port[1].report_valid) $fatal(1,"P2 invalid status retained ownership");
+        end else if(!dut.port[1].report_valid || dut.port[1].raw_type!==payload[7:0]
            || dut.port[1].raw_buttons[23:0]!==payload[31:8] || dut.port[1].raw_analog!==payload[103:32])
             $fatal(1,"P2 did not receive complete exact13-byte fixture");
         previous1=next1;pending1=0;completed_reports=completed_reports+1;
@@ -95,11 +99,11 @@ module tb_serial_bridge #(
         join
         fork
             report0(frame(255,24'hffffff,0,0,4),5,0);
-            report1(frame(0,24'h000003,128,128,8),0,20'h00030);
+            report1(frame(0,24'h000003,128,128,8),5,0);
         join
         fork
             report0(frame(1,24'h000100,128,128,8),1,20'h00200);
-            report1(frame(0,0,128,128,8),0,0);
+            report1(frame(0,0,128,128,8),5,0);
         join
         ticks(900000);
         if(joystick0!==usb0 || joystick1!==usb1 || osd_chord)
@@ -113,7 +117,7 @@ module tb_serial_bridge #(
         // the previous controller's held buttons or retain its ownership.
         pending1=1;next1=usb1;
         peer1.prepare_status();peer1.status_bytes(frame(14,24'hffffff,0,0,8),2);
-        ticks(800);
+        ticks(60000);
         if(joystick1!==usb1 || dut.port[1].report_valid) $fatal(1,"Partial report retained ownership");
         previous1=usb1;pending1=0;
         allow_osd=1;
@@ -127,7 +131,7 @@ module tb_serial_bridge #(
             report0(frame(43,24'h040000,0,0,0),3,20'h00100);
             report1(frame(34,0,128,128,8),0,0);
         join
-        $display("PASS serial: %0d complete reports, %0d atomic port checks, bothports/8profiles/legacy/abort/timeout/OSD",completed_reports,atomic_checks);
+        $display("PASS serial: %0d complete reports, %0d atomic port checks, bothports/8profiles/generic/ID0-rejection/abort-watchdog/timeout/OSD",completed_reports,atomic_checks);
         $finish;
     end
     initial begin #200000000000; $fatal(1,"Serial fixture timeout");end

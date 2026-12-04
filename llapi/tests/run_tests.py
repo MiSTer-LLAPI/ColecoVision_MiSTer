@@ -34,17 +34,18 @@ def main():
             raise SystemExit(f"{name} failed: {result.stdout}{result.stderr}")
         return result.stdout.strip()
 
-    rtl = ["rtl/llapi.sv", "rtl/llapi_snapshot_cdc.sv", "rtl/coleco_llapi_profile.sv",
+    rtl = ["llapi/rtl/llapi_protocol.sv", "llapi/rtl/llapi_controller_port.sv", "rtl/llapi_snapshot_cdc.sv", "rtl/coleco_llapi_profile.sv",
            "rtl/coleco_llapi_bridge.sv", "rtl/coleco_keypad_keyboard.sv"]
     cases = [("profiles", "tb_profiles", []), ("keyboard", "tb_keyboard", [])]
     cases += [(f"mailbox_{width}_{half}", "tb_snapshot_cdc",
                [f"-Ptb_snapshot_cdc.WIDTH={width}", f"-Ptb_snapshot_cdc.DEST_HALF={half}"])
               for width, half in ((1, 7), (41, 7), (112, 31))]
     cases.append(("serial_bridge", "tb_serial_bridge", []))
+    cases += [(f"llapi12_port_ack{ack}", "tb_llapi12_port", [f"-Ptb_llapi12_port.EXTENDED_ACK={ack}"]) for ack in (0, 1)]
     for name, top, parameters in cases:
         executable = output / (name + ".vvp")
         sources = rtl + [f"llapi/tests/{top}.sv"]
-        if top == "tb_serial_bridge":
+        if top in ("tb_serial_bridge", "tb_llapi12_port"):
             sources += ["llapi/tests/llapi_test_peer.sv"]
         run(name + "_compile", [compiler, "-g2012", "-s", top, *parameters,
                                "-o", str(executable), *sources])
@@ -57,7 +58,7 @@ def main():
     results.append({"case": "cdc_inventory", "passed": True, "result": log})
 
     # Verify integration into the real wrapper and preserve the original native
-    # keypad encoder and all protocol timing values, not just a mock decoder.
+    # keypad encoder; also verify the exact production Enhanced1.2 selection.
     top = (root / "ColecoVision.sv").read_text()
     old_top = subprocess.check_output(["git", "show", BASE + ":ColecoVision.sv"], cwd=root, text=True)
     marker = "localparam cv_key_0_c"
@@ -69,16 +70,18 @@ def main():
                      "wire [31:0] joyb = status[3] ? joy0 : joy1;", ".ps2_key(ps2_key)"):
         assert required in top, "Missing real-wrapper input path: " + required
     assert "joy0_usb_0" not in top and "joy1_usb_1" not in top
-    old_driver = subprocess.check_output(["git", "show", BASE + ":rtl/llapi.sv"], cwd=root, text=True)
-    driver = (root / "rtl/llapi.sv").read_text()
-    timing = lambda s: re.search(r"enum bit \[20:0\].*?\} time_periods;", s, re.S).group(0)
-    assert timing(driver) == timing(old_driver), "Serial protocol timing values changed"
+    driver = (root / "llapi/rtl/llapi_protocol.sv").read_bytes()
+    assert hashlib.sha256(driver).hexdigest() == "e25b23648bab350b452ddf95bc0c02bc0d53407a7751d3ca95de125f6c5de88a", "Enhanced1.2 transport changed"
+    bridge = (root / "rtl/coleco_llapi_bridge.sv").read_text()
+    assert "llapi_controller_port #(.EXTENDED_POLL_ACK(p == 0)) driver" in bridge
     qip = (root / "files.qip").read_text()
+    assert "SYSTEMVERILOG_FILE rtl/llapi.sv" not in qip
     assert all(path in qip for path in rtl)
     assert "SDC_FILE rtl/llapi_cdc.sdc" in qip
     results.append({"case": "wrapper_and_unchanged_contracts", "passed": True,
                     "native_keypad_sha256": hashlib.sha256(native_encoder(top).encode()).hexdigest()})
     summary = {"accepted_for_functional_review": True, "base": BASE, "tests": results,
+               "driver_version": "1.2", "driver_sha256": hashlib.sha256(driver).hexdigest(),
                "quartus_compiled": False, "physical_cdc_verified": False, "hardware_tested": False,
                "sources_sha256": {path: hashlib.sha256((root / path).read_bytes()).hexdigest()
                                   for path in [*rtl, "ColecoVision.sv", "files.qip", "rtl/llapi_cdc.sdc"]}}

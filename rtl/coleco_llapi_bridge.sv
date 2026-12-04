@@ -49,7 +49,7 @@ module coleco_llapi_bridge (
         wire mapped_osd;
         wire [40:0] core_sample;
         wire [31:0] usb = p == 0 ? usb0 : usb1;
-        LLAPI driver (
+        llapi_controller_port #(.EXTENDED_POLL_ACK(p == 0)) driver (
             .CLK_50M(clk_50), .ENABLE(!source_reset[1]), .LLAPI_SYNC(vblank),
             .IO_LATCH_IN(user_in[p*4]), .IO_LATCH_OUT(latch_out[p]),
             .IO_DATA_IN(user_in[p*4+1]), .IO_DATA_OUT(data_out[p]),
