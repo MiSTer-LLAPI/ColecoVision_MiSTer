@@ -1,0 +1,45 @@
+{
+  "reference_repository": "MiSTer-LLAPI/SMS_MiSTer",
+  "reference_commit": "b61fec67b3fb359f96d1980230220e3f63658da4",
+  "reference_tree": "56aab2fbc6fc801b36803d9d7f2cbd9ddc148331",
+  "local_equivalent_commit": "fcb2cbba096548886ad9278df3c7779b0297b44f",
+  "files": {
+    "llapi/build_candidate.py": {
+      "sms_sha256": "fc20fbe9cc19f844acea081f200fc28a48adf26fb42bcfe10f7dbfc77f567222"
+    },
+    "llapi/build_helpers/evidence.py": {
+      "sms_sha256": "19e71166f6022c0db83dd12f6d47a7e59afbf6683a0267386d064941baad546f"
+    },
+    "llapi/build_helpers/latest_upstream.py": {
+      "sms_sha256": "dbff01a2c5eec3ce78e41ad0313a87c045feba8372e010c12249915fc169dc62"
+    },
+    "llapi/build_helpers/quartus_runner.py": {
+      "sms_sha256": "7e40d4d48485c319380c36e8f5e887ce2d788775a4c3eb6b0271b283de86afba"
+    },
+    "llapi/build_helpers/test_evidence.py": {
+      "sms_sha256": "8394365255413f2147b8445e13fea267d5c9b6483d38f9676f9e3515dec0dc9a"
+    },
+    "llapi/build_helpers/test_latest_upstream.py": {
+      "sms_sha256": "72d3048418630a5b39bb3068cc05f5826a0f8d49098aa8c9bd52da605249a5fd"
+    },
+    "llapi/build_helpers/test_quartus_runner.py": {
+      "sms_sha256": "f705fc6e438839b03d3156000d0a51fb9764746ea82b24de03f7b98af363de3d"
+    }
+  },
+  "scope": "Exact reviewed SMS tool runner and report readers adapted only where the Coleco project paths/provenance differ; no Coleco build claim.",
+  "report_reader_function_bodies_ast_identical": [
+    "constraints_evidence",
+    "finite_number",
+    "fresh_file",
+    "read_report",
+    "sha256",
+    "synthesis_evidence",
+    "timing_evidence"
+  ],
+  "compiler_runner_functions_ast_identical": [
+    "cleanup_container",
+    "version_evidence"
+  ],
+  "compiler_command_only_functional_change": "Unique container name prefix sms-llapi- becomes coleco-llapi-; same immutable image, bind mount, entrypoint, command args and cleanup.",
+  "new_functional_gate": "functional.py verifies all13 Coleco cases and current input hashes before Docker; no SMS source-test receipt is accepted."
+}

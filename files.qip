@@ -1,5 +1,7 @@
 set_global_assignment -name QIP_FILE rtl/T80/T80.qip
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/savestate.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/savestate_keys.sv
 set_global_assignment -name VHDL_FILE rtl/bram.vhd
 set_global_assignment -name VHDL_FILE rtl/sn76489_audio.vhd
 set_global_assignment -name VHDL_FILE rtl/ym2149_audio.vhd
@@ -21,4 +23,19 @@ set_global_assignment -name VHDL_FILE rtl/cv_clock.vhd
 set_global_assignment -name VHDL_FILE rtl/cv_por.vhd
 set_global_assignment -name VHDL_FILE rtl/cv_console.vhd
 set_global_assignment -name SYSTEMVERILOG_FILE ColecoVision.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rtl/llapi.sv
+set_global_assignment -name SYSTEMVERILOG_FILE llapi/rtl/llapi_protocol.sv
+set_global_assignment -name SYSTEMVERILOG_FILE llapi/rtl/llapi_controller_port.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/llapi_snapshot_cdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/coleco_llapi_profile.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/coleco_llapi_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/coleco_keypad_keyboard.sv
+set_global_assignment -name SDC_FILE rtl/llapi_cdc.sdc
+# Prevent router replication as well as physical synthesis inside the CDC mailbox.
+set_instance_assignment -name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW -entity llapi_snapshot_cdc -to *
+set_instance_assignment -name PHYSICAL_SYNTHESIS_REGISTER_RETIMING OFF -entity llapi_snapshot_cdc -to *
+set_instance_assignment -name PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION OFF -entity llapi_snapshot_cdc -to *
+set_instance_assignment -name PHYSICAL_SYNTHESIS_ASYNCHRONOUS_SIGNAL_PIPELINING OFF -entity llapi_snapshot_cdc -to *
+set_instance_assignment -name PRESERVE_REGISTER ON -entity llapi_snapshot_cdc -to *
+set_instance_assignment -name DONT_MERGE_REGISTER ON -entity llapi_snapshot_cdc -to *
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -entity llapi_snapshot_cdc -to arrived_meta
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -entity llapi_snapshot_cdc -to returned_meta
