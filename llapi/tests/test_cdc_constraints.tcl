@@ -4,8 +4,8 @@ set sdc [lindex $argv 0]
 set fixtures {}
 foreach port {0 1} {
     set prefix [format {emu|coleco_llapi_bridge:llapi_bridge|llapi_snapshot_cdc:port[%d].mailbox|} $port]
-    for {set bit 0} {$bit < 42} {incr bit} {lappend fixtures $prefix[format {holding[%d]} $bit]}
-    for {set bit 0} {$bit < 41} {incr bit} {lappend fixtures $prefix[format {dst_data[%d]} $bit]}
+    for {set bit 0} {$bit < 49} {incr bit} {lappend fixtures $prefix[format {holding[%d]} $bit]}
+    for {set bit 0} {$bit < 48} {incr bit} {lappend fixtures $prefix[format {dst_data[%d]} $bit]}
     foreach leaf {dst_valid request_level captured_level arrived_meta arrived_sync returned_meta returned_sync} {
         lappend fixtures $prefix$leaf
     }
@@ -36,7 +36,7 @@ proc run {label names wanted_failure} {
     catch {namespace delete ::coleco_llapi_cdc}
     set failed [catch {source $::sdc} message]
     if {$failed != $wanted_failure} {error "$label: unexpected result: $message"}
-    if {!$failed && ([llength $::bounded]!=88 || [llength [lsort -unique $::bounded]]!=88)} {
+    if {!$failed && ([llength $::bounded]!=102 || [llength [lsort -unique $::bounded]]!=102)} {
         error "$label: incomplete or duplicate physical coverage"
     }
 }
@@ -45,4 +45,7 @@ run missing_data [lreplace $fixtures 13 13] 1
 run duplicate_register [concat $fixtures [list [lindex $fixtures 0]]] 1
 set alias [string map [list {holding[0]} holdingA0B] [lindex $fixtures 0]]
 run ambiguous_bracket_match [concat $fixtures [list $alias]] 1
-puts "PASS CDC Tcl inventory:88uniquephysicalbounds;missing/duplicate/ambiguousreject"
+set sync_index [lsearch -glob $fixtures {*mailbox|returned_sync}]
+if {$sync_index < 0} {error "missing sync-stage fixture"}
+run missing_sync_stage [lreplace $fixtures $sync_index $sync_index] 1
+puts "PASS CDC Tcl inventory:102uniquephysicalbounds;missing/duplicate/ambiguous/missing-sync-stage-reject"

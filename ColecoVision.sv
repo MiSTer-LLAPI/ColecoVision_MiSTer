@@ -18,183 +18,29 @@
 //  with this program; if not, write to the Free Software Foundation, Inc.,
 //  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //============================================================================
-//LLAPI NOTE: 
-// llapi.sv needs to be in rtl folder and needs to be declared in file.qip (set_global_assignment -name SYSTEMVERILOG_FILE rtl/llapi.sv)
 
 module emu
 (
-	//Master input clock
-	input         CLK_50M,
-
-	//Async reset from top-level module.
-	//Can be used as initial reset.
-	input         RESET,
-
-	//Must be passed to hps_io module
-	inout  [48:0] HPS_BUS,
-
-	//Base video clock. Usually equals to CLK_SYS.
-	output        CLK_VIDEO,
-
-	//Multiple resolutions are supported using different CE_PIXEL rates.
-	//Must be based on CLK_VIDEO
-	output        CE_PIXEL,
-
-	//Video aspect ratio for HDMI. Most retro systems have ratio 4:3.
-	//if VIDEO_ARX[12] or VIDEO_ARY[12] is set then [11:0] contains scaled size instead of aspect ratio.
-	output [12:0] VIDEO_ARX,
-	output [12:0] VIDEO_ARY,
-
-	output  [7:0] VGA_R,
-	output  [7:0] VGA_G,
-	output  [7:0] VGA_B,
-	output        VGA_HS,
-	output        VGA_VS,
-	output        VGA_DE,    // = ~(VBlank | HBlank)
-	output        VGA_F1,
-	output [1:0]  VGA_SL,
-	output        VGA_SCALER, // Force VGA scaler
-	output        VGA_DISABLE, // analog out is off
-
-	input  [11:0] HDMI_WIDTH,
-	input  [11:0] HDMI_HEIGHT,
-	output        HDMI_FREEZE,
-
-`ifdef MISTER_FB
-	// Use framebuffer in DDRAM
-	// FB_FORMAT:
-	//    [2:0] : 011=8bpp(palette) 100=16bpp 101=24bpp 110=32bpp
-	//    [3]   : 0=16bits 565 1=16bits 1555
-	//    [4]   : 0=RGB  1=BGR (for 16/24/32 modes)
-	//
-	// FB_STRIDE either 0 (rounded to 256 bytes) or multiple of pixel size (in bytes)
-	output        FB_EN,
-	output  [4:0] FB_FORMAT,
-	output [11:0] FB_WIDTH,
-	output [11:0] FB_HEIGHT,
-	output [31:0] FB_BASE,
-	output [13:0] FB_STRIDE,
-	input         FB_VBL,
-	input         FB_LL,
-	output        FB_FORCE_BLANK,
-
-`ifdef MISTER_FB_PALETTE
-	// Palette control for 8bit modes.
-	// Ignored for other video modes.
-	output        FB_PAL_CLK,
-	output  [7:0] FB_PAL_ADDR,
-	output [23:0] FB_PAL_DOUT,
-	input  [23:0] FB_PAL_DIN,
-	output        FB_PAL_WR,
-`endif
-`endif
-
-	output        LED_USER,  // 1 - ON, 0 - OFF.
-
-	// b[1]: 0 - LED status is system status OR'd with b[0]
-	//       1 - LED status is controled solely by b[0]
-	// hint: supply 2'b00 to let the system control the LED.
-	output  [1:0] LED_POWER,
-	output  [1:0] LED_DISK,
-
-	// I/O board button press simulation (active high)
-	// b[1]: user button
-	// b[0]: osd button
-	output  [1:0] BUTTONS,
-
-	input         CLK_AUDIO, // 24.576 MHz
-	output [15:0] AUDIO_L,
-	output [15:0] AUDIO_R,
-	output        AUDIO_S,   // 1 - signed audio samples, 0 - unsigned
-	output  [1:0] AUDIO_MIX, // 0 - no mix, 1 - 25%, 2 - 50%, 3 - 100% (mono)
-
-	//ADC
-	inout   [3:0] ADC_BUS,
-
-	//SD-SPI
-	output        SD_SCK,
-	output        SD_MOSI,
-	input         SD_MISO,
-	output        SD_CS,
-	input         SD_CD,
-
-	//High latency DDR3 RAM interface
-	//Use for non-critical time purposes
-	output        DDRAM_CLK,
-	input         DDRAM_BUSY,
-	output  [7:0] DDRAM_BURSTCNT,
-	output [28:0] DDRAM_ADDR,
-	input  [63:0] DDRAM_DOUT,
-	input         DDRAM_DOUT_READY,
-	output        DDRAM_RD,
-	output [63:0] DDRAM_DIN,
-	output  [7:0] DDRAM_BE,
-	output        DDRAM_WE,
-
-	//SDRAM interface with lower latency
-	output        SDRAM_CLK,
-	output        SDRAM_CKE,
-	output [12:0] SDRAM_A,
-	output  [1:0] SDRAM_BA,
-	inout  [15:0] SDRAM_DQ,
-	output        SDRAM_DQML,
-	output        SDRAM_DQMH,
-	output        SDRAM_nCS,
-	output        SDRAM_nCAS,
-	output        SDRAM_nRAS,
-	output        SDRAM_nWE,
-
-`ifdef MISTER_DUAL_SDRAM
-	//Secondary SDRAM
-	//Set all output SDRAM_* signals to Z ASAP if SDRAM2_EN is 0
-	input         SDRAM2_EN,
-	output        SDRAM2_CLK,
-	output [12:0] SDRAM2_A,
-	output  [1:0] SDRAM2_BA,
-	inout  [15:0] SDRAM2_DQ,
-	output        SDRAM2_nCS,
-	output        SDRAM2_nCAS,
-	output        SDRAM2_nRAS,
-	output        SDRAM2_nWE,
-`endif
-
-	input         UART_CTS,
-	output        UART_RTS,
-	input         UART_RXD,
-	output        UART_TXD,
-	output        UART_DTR,
-	input         UART_DSR,
-
-	// Open-drain User port.
-	// 0 - D+/RX
-	// 1 - D-/TX
-	// 2..6 - USR2..USR6
-	// Set USER_OUT to 1 to read from USER_IN.
-	input   [6:0] USER_IN,
-	output  [6:0] USER_OUT,
-
-	input         OSD_STATUS
+	`include "sys/emu_ports.vh"
 );
 
 assign ADC_BUS = 'Z;
-
-//LLAPI
-//assign USER_OUT = '1;
-//LLAPI
-
+wire [6:0] llapi_user_out;
+wire [1:0] llapi_connected, llapi_guide_connected;
+wire [7:0] llapi_guide_state;
+wire llapi_selected;
+assign USER_OUT = llapi_selected ? llapi_user_out : 7'h7f;
 assign {UART_RTS, UART_TXD, UART_DTR} = 0;
 assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
 assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
  
-assign LED_USER   = ioctl_download;
+assign LED_USER   = ioctl_download | ss_busy;
 assign LED_DISK   = 0;
 assign LED_POWER  = 0;
-//LLAPI: OSD combinaison
-assign BUTTONS   = llapi_osd;
-//LLAPI
+assign BUTTONS    = {1'b0, llapi_osd};
 assign VGA_SCALER = 0;
 assign VGA_DISABLE= 0;
-assign HDMI_FREEZE= 0;
+assign HDMI_FREEZE= ss_frz;
 
 wire [1:0] ar = status[2:1];
 wire vga_de;
@@ -215,28 +61,49 @@ video_freak video_freak
 `include "build_id.v" 
 parameter CONF_STR = {
 	"Coleco;;",
-	//LLAPI: OSD menu item
-	//LLAPI Always ON
-	"-,>> LLAPI enabled core    <<;",		
-	"-,>> Connect USER I/O port <<;",
 	"-;",
-	//END LLAPI
 	"F,COLBINROM;",
 	"F,SG,Load SG-1000;",
 	"-;",
-	//LLAPI notes
-	"P1,LLAPI notes;",
+	"P1,Controller Inputs;",
 	"P1-;",
-	"P1-,Supported controllers :;",
-	"P1-,-Coleco/SAC (press RIGHT trg;",
-	"P1-, or PURPLE btn + Reset port);",	
-	"P1-,-Atari Jaguar,;",
-	"P1-,-SNES NTT Data,;",
-	"P1-,-Atari 5200/Intellivision,;",
-	"P1-,-Atari Keypad/7800,;",
-	"P1-,-Sega SG-1000,;",
+	"P1O[20:17],P1 Input,USB,Coleco,Coleco SAC,Jaguar,SNES NTT,Atari 5200,Intellivision,Atari keypad,Atari 7800,Generic raw;",
+	"P1O[24:21],P2 Input,USB,Coleco,Coleco SAC,Jaguar,SNES NTT,Atari 5200,Intellivision,Atari keypad,Atari 7800,Generic raw;",
+	"P1-;",
+	"P1-,Profiles are chosen manually.;",
+	"P1-,USB supplies missing controls.;",
+	"P1-,Generic raw keeps legacy map.;",
+	"P2,Controller Guide;",
+	"P2-;",
+	"P2-,Sampled before OSD opened:;",
+	"H0H1H2H3P2-,P1: USB selected;",
+	"h0H1H2H3P2-,P1: No LLAPI report;",
+	"H0h1H2H3P2-,P1: Coleco ID1;",
+	"h0h1H2H3P2-,P1: Coleco SAC ID34;",
+	"H0H1h2H3P2-,P1: Jaguar ID11;",
+	"h0H1h2H3P2-,P1: SNES NTT ID47;",
+	"H0h1h2H3P2-,P1: Atari 5200 ID6;",
+	"h0h1h2H3P2-,P1: Intellivision ID14;",
+	"H0H1H2h3P2-,P1: Atari keypad ID43;",
+	"h0H1H2h3P2-,P1: Atari 7800 ID4;",
+	"H0h1H2h3P2-,P1: Other LLAPI;",
+	"H4H5H6H7P2-,P2: USB selected;",
+	"h4H5H6H7P2-,P2: No LLAPI report;",
+	"H4h5H6H7P2-,P2: Coleco ID1;",
+	"h4h5H6H7P2-,P2: Coleco SAC ID34;",
+	"H4H5h6H7P2-,P2: Jaguar ID11;",
+	"h4H5h6H7P2-,P2: SNES NTT ID47;",
+	"H4h5h6H7P2-,P2: Atari 5200 ID6;",
+	"h4h5h6H7P2-,P2: Intellivision ID14;",
+	"H4H5H6h7P2-,P2: Atari keypad ID43;",
+	"h4H5H6h7P2-,P2: Atari 7800 ID4;",
+	"H4h5H6h7P2-,P2: Other LLAPI;",
+	"P2-;",
+	"P2-,Report does not select input.;",
+	"P2-,Select the connected controller.;",
+	"P2-,Raw is not model-specific.;",
+	"P2-,SAC spinner is not mapped.;",
 	"-;",
-	//END LLAPI	
 	"O12,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
 	"O79,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%;",
 	"-;",
@@ -246,11 +113,25 @@ parameter CONF_STR = {
 	"O3,Joysticks swap,No,Yes;",
 	"-;",
 	"O45,RAM Size,1KB,8KB,SGM;",
+	"-;",
+	"S0,SST,Savestate file;",
+	"OCE,Savestate slot,1,2,3,4,5,6,7,8;",
+	"RF,Save state (Shift+F1-F8);",
+	"RG,Load state (F1-F8);",
+	"-;",
 	"R0,Reset;",
-	"J1,Fire 1,Fire 2,*,#,0,1,2,3,4,5,6,7,8,9,Purple Tr,Blue Tr;",
+	"J1,Fire 1,Fire 2,*,#,0,1,2,3,4,5,6,7,8,9,Purple Tr,Blue Tr,Savestates;",
 	"I,",
-	"LLAPI device detected,",
-	"LLAPI device not detetected,",
+	"Slot=LEFT/RIGHT  Save=DOWN  Load=UP,",
+	"Slot 1,","Slot 2,","Slot 3,","Slot 4,","Slot 5,","Slot 6,","Slot 7,","Slot 8,",
+	"Saved to slot 1,","Loaded slot 1,",
+	"Saved to slot 2,","Loaded slot 2,",
+	"Saved to slot 3,","Loaded slot 3,",
+	"Saved to slot 4,","Loaded slot 4,",
+	"Saved to slot 5,","Loaded slot 5,",
+	"Saved to slot 6,","Loaded slot 6,",
+	"Saved to slot 7,","Loaded slot 7,",
+	"Saved to slot 8,","Loaded slot 8;",
 	"V,v",`BUILD_DATE
 };
 
@@ -271,29 +152,26 @@ reg ce_10m7 = 0;
 reg ce_5m3 = 0;
 always @(posedge clk_sys) begin
 	reg [2:0] div;
-	
+
 	div <= div+1'd1;
-	ce_10m7 <= !div[1:0];
-	ce_5m3  <= !div[2:0];
+	ce_10m7 <= !div[1:0] & ~ss_frz;
+	ce_5m3  <= !div[2:0] & ~ss_frz;
 end
 
 /////////////////  HPS  ///////////////////////////
 
-wire [31:0] status;
-wire  [1:0] buttons;
+wire [127:0] status;
+wire   [1:0] buttons;
 
-//LLAPI: Distinguish hps_io (usb) josticks from llapi joysticks
-wire [31:0] joy_usb_0, joy_usb_1;
-//LLAPI
-
-//LLAPI: Info pop-up
-wire llapi_info_req = 1'b0;
-wire [7:0] llapi_info = 8'd0;
-//LLAPI
+wire [127:0] status_in = {status[127:15], ss_slot, status[11:0]};
 
 wire [31:0] joy0, joy1;
+wire [31:0] joy_usb_0, joy_usb_1;
 wire llapi_osd;
-wire [10:0] ps2_key;
+wire [3:0] llapi_input_0 = status[20:17];
+wire [3:0] llapi_input_1 = status[24:21];
+assign llapi_selected = ((llapi_input_0 >= 1) && (llapi_input_0 <= 9)) ||
+                        ((llapi_input_1 >= 1) && (llapi_input_1 <= 9));
 
 wire        ioctl_download;
 wire  [7:0] ioctl_index;
@@ -302,6 +180,20 @@ wire [24:0] ioctl_addr;
 wire  [7:0] ioctl_dout;
 wire        forced_scandoubler;
 wire [21:0] gamma_bus;
+wire [10:0] ps2_key;
+
+wire [31:0] sd_lba[1];
+wire  [5:0] sd_blk_cnt[1];
+wire        sd_rd;
+wire        sd_wr;
+wire        sd_ack;
+wire [13:0] sd_buff_addr;
+wire  [7:0] sd_buff_dout;
+wire  [7:0] sd_buff_din[1];
+wire        sd_buff_wr;
+wire        img_mounted;
+wire        img_readonly;
+wire [63:0] img_size;
  
 hps_io #(.CONF_STR(CONF_STR)) hps_io
 (
@@ -310,6 +202,11 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 
 	.buttons(buttons),
 	.status(status),
+	.status_menumask({8'd0, llapi_guide_state}),
+	.status_in(status_in),
+	.status_set(ss_status_upd),
+	.info_req(ss_info_req),
+	.info(ss_info),
 	.forced_scandoubler(forced_scandoubler),
 	.gamma_bus(gamma_bus),
 
@@ -318,25 +215,40 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 	.ioctl_wr(ioctl_wr),
 	.ioctl_addr(ioctl_addr),
 	.ioctl_dout(ioctl_dout),
-	//LLAPI
+
 	.joystick_0(joy_usb_0),
 	.joystick_1(joy_usb_1),
-	.info_req(llapi_info_req),
-	.info(llapi_info),
-	.ps2_key(ps2_key)
-	//LLAPI
+	.ps2_key(ps2_key),
+
+	.img_mounted(img_mounted),
+	.img_readonly(img_readonly),
+	.img_size(img_size),
+
+	.sd_lba(sd_lba),
+	.sd_blk_cnt(sd_blk_cnt),
+	.sd_rd(sd_rd),
+	.sd_wr(sd_wr),
+	.sd_ack(sd_ack),
+	.sd_buff_addr(sd_buff_addr),
+	.sd_buff_dout(sd_buff_dout),
+	.sd_buff_din(sd_buff_din),
+	.sd_buff_wr(sd_buff_wr)
 );
 
-//////////////////   LLAPI   ///////////////////
+//////////////////  LLAPI INPUTS  //////////////////
 
 coleco_llapi_bridge llapi_bridge (
     .clk_50(CLK_50M), .clk_core(clk_sys),
     .reset(reset | ~pll_locked), .osd_open(OSD_STATUS), .vblank(vblank),
-    .user_in(USER_IN), .user_out(USER_OUT),
+    .profile_0(llapi_input_0), .profile_1(llapi_input_1),
+    .user_in(USER_IN), .user_out(llapi_user_out),
     .usb0(joy_usb_0), .usb1(joy_usb_1),
-    .joystick0(joy0), .joystick1(joy1), .osd_chord(llapi_osd)
+    .joystick0(joy0), .joystick1(joy1), .osd_chord(llapi_osd),
+    .connected(llapi_connected), .guide_connected(llapi_guide_connected),
+    .guide_state(llapi_guide_state)
 );
 
+// Native keyboard bindings, with the established reset/OSD release helper.
 wire [11:0] kb1_keys, kb2_keys;
 coleco_keypad_keyboard keypad_keyboard (
     .clk(clk_sys), .reset(reset), .enabled(~OSD_STATUS), .ps2_key(ps2_key),
@@ -364,18 +276,20 @@ wire        ram_we_n, ram_ce_n;
 wire  [7:0] ram_di;
 wire  [7:0] ram_do;
 
-wire [14:0] ram_a = (extram)            ? cpu_ram_a       :
-                    (status[5:4] == 1)  ? cpu_ram_a[12:0] : // 8k
-                    (status[5:4] == 0)  ? cpu_ram_a[9:0]  : // 1k
-                    (sg1000)            ? cpu_ram_a[12:0] : // SGM means 8k on SG1000
-                                          cpu_ram_a;        // SGM/32k
+wire [14:0] ram_a_cpu = (extram)            ? cpu_ram_a       :
+                        (status[5:4] == 1)  ? cpu_ram_a[12:0] :
+                        (status[5:4] == 0)  ? cpu_ram_a[9:0]  :
+                        (sg1000)            ? cpu_ram_a[12:0] :
+                                              cpu_ram_a;
+
+wire [14:0] ram_a = ss_ram_sel ? ss_ram_a : ram_a_cpu;
 
 spram #(15) ram
 (
 	.clock(clk_sys),
 	.address(ram_a),
-	.wren(ce_10m7 & ~(ram_we_n | ram_ce_n)),
-	.data(ram_do),
+	.wren(ss_ram_sel ? (sd_buff_wr & ss_loading) : (ce_10m7 & ~(ram_we_n | ram_ce_n))),
+	.data(ss_ram_sel ? sd_buff_dout : ram_do),
 	.q(ram_di)
 );
 
@@ -387,9 +301,9 @@ wire  [7:0] vram_do;
 spram #(14) vram
 (
 	.clock(clk_sys),
-	.address(vram_a),
-	.wren(vram_we),
-	.data(vram_do),
+	.address(ss_vram_sel ? ss_vram_a : vram_a),
+	.wren(ss_vram_sel ? (sd_buff_wr & ss_loading) : vram_we),
+	.data(ss_vram_sel ? sd_buff_dout : vram_do),
 	.q(vram_di)
 );
 
@@ -399,6 +313,21 @@ wire        cart_rd;
 
 reg [5:0] cart_pages;
 always @(posedge clk_sys) if(ioctl_wr) cart_pages <= ioctl_addr[19:14];
+
+reg [31:0] rom_sum;
+reg [24:0] rom_len;
+always @(posedge clk_sys) begin
+	if(ioctl_wr) begin
+		if(!ioctl_addr) begin
+			rom_sum <= ioctl_dout;
+			rom_len <= 1;
+		end
+		else begin
+			rom_sum <= {rom_sum[30:0], rom_sum[31]} + ioctl_dout;
+			rom_len <= ioctl_addr + 1'd1;
+		end
+	end
+end
 
 assign SDRAM_CLK = ~clk_sys;
 sdram sdram
@@ -453,8 +382,12 @@ wire [7:0] R,G,B;
 wire hblank, vblank;
 wire hsync, vsync;
 
-wire [31:0] joya = status[3] ? joy1 : joy0;
-wire [31:0] joyb = status[3] ? joy0 : joy1;
+wire [31:0] joy0_m = joy0[20] ? 32'd0 : joy0;
+wire [31:0] joy1_m = joy1[20] ? 32'd0 : joy1;
+wire [31:0] joy_ss = (joy0[20] ? joy0 : 32'd0) | (joy1[20] ? joy1 : 32'd0);
+
+wire [31:0] joya = status[3] ? joy1_m : joy0_m;
+wire [31:0] joyb = status[3] ? joy0_m : joy1_m;
 
 cv_console console
 (
@@ -495,6 +428,16 @@ cv_console console
 	.cart_a_o(cart_a),
 	.cart_d_i(cart_d),
 	.cart_rd(cart_rd),
+
+	.ss_frz_i(ss_frz),
+	.ss_wr_i(ss_reg_wr),
+	.ss_a_i(sd_buff_addr[7:0]),
+	.ss_d_i(sd_buff_dout),
+	.ss_d_o(ss_reg_dout),
+	.ss_cpuset_i(ss_cpuset),
+	.ss_cpu_cen_p_i(ss_cen_p),
+	.ss_cpu_cen_n_i(ss_cen_n),
+	.ss_bnd_o(ss_bnd),
 
 	.border_i(status[6]),
 	.rgb_r_o(R),
@@ -542,13 +485,102 @@ video_mixer #(.LINE_LENGTH(290), .GAMMA(1)) video_mixer
 	.VBlank(vblank)
 );
 
+wire        ss_bnd;
+wire  [7:0] ss_reg_dout;
+wire        ss_frz;
+wire        ss_busy;
+wire        ss_loading;
+wire        ss_reg_wr;
+wire        ss_cpuset;
+wire        ss_cen_p;
+wire        ss_cen_n;
+wire        ss_ram_sel;
+wire        ss_vram_sel;
+wire [14:0] ss_ram_a;
+wire [13:0] ss_vram_a;
 
+reg         ss_mounted = 0;
+always @(posedge clk_sys) if(img_mounted) ss_mounted <= |img_size;
+
+wire       ss_key_save, ss_key_load, ss_info_req, ss_status_upd;
+wire [2:0] ss_slot;
+wire [7:0] ss_info;
+
+savestate_keys savestate_keys
+(
+	.clk(clk_sys),
+	.enable(~OSD_STATUS),
+	.ps2_key(ps2_key),
+	.joy_ss(joy_ss[20]),
+	.joy_right(joy_ss[0]),
+	.joy_left(joy_ss[1]),
+	.joy_down(joy_ss[2]),
+	.joy_up(joy_ss[3]),
+	.menu_slot(status[14:12]),
+	.osd_save(status[15]),
+	.osd_load(status[16]),
+	.save(ss_key_save),
+	.load(ss_key_load),
+	.slot(ss_slot),
+	.info_req(ss_info_req),
+	.info(ss_info),
+	.status_update(ss_status_upd)
+);
+
+savestate savestate
+(
+	.clk(clk_sys),
+	.reset(reset),
+
+	.save_req(ss_key_save),
+	.load_req(ss_key_load),
+	.slot(ss_slot),
+	.mounted(ss_mounted),
+	.readonly(img_readonly),
+
+	.bnd(ss_bnd),
+	.frz(ss_frz),
+	.cpuset(ss_cpuset),
+	.cen_p(ss_cen_p),
+	.cen_n(ss_cen_n),
+	.busy(ss_busy),
+	.loading(ss_loading),
+
+	.rom_sum(rom_sum),
+	.rom_len(rom_len),
+	.cart_pages(cart_pages),
+	.sg1000(sg1000),
+	.extram(extram),
+	.ram_size(status[5:4]),
+
+	.reg_wr(ss_reg_wr),
+	.reg_dout(ss_reg_dout),
+
+	.ram_sel(ss_ram_sel),
+	.vram_sel(ss_vram_sel),
+	.ram_a(ss_ram_a),
+	.vram_a(ss_vram_a),
+	.ram_di(ram_di),
+	.vram_di(vram_di),
+
+	.sd_lba(sd_lba[0]),
+	.sd_rd(sd_rd),
+	.sd_wr(sd_wr),
+	.sd_ack(sd_ack),
+	.sd_buff_addr(sd_buff_addr),
+	.sd_buff_dout(sd_buff_dout),
+	.sd_buff_din(sd_buff_din[0]),
+	.sd_buff_wr(sd_buff_wr)
+);
+
+assign sd_blk_cnt[0] = 0;
 
 ////////////////  Control  ////////////////////////
 
-// Preserve the upstream keyboard-to-keypad bindings for logical P1 and P2.
-wire [19:0] joya_kb = joya[19:0] | {2'b0, kb1_keys[9:0], kb1_keys[11], kb1_keys[10], 6'b0};
-wire [19:0] joyb_kb = joyb[19:0] | {2'b0, kb2_keys[9:0], kb2_keys[11], kb2_keys[10], 6'b0};
+// OR into the existing keypad bit positions before keypad0/keypad1 are built
+wire [19:0] joya_kb = joya | {2'b0, kb1_keys[9:0], kb1_keys[11], kb1_keys[10], 6'b0};
+wire [19:0] joyb_kb = joyb | {2'b0, kb2_keys[9:0], kb2_keys[11], kb2_keys[10], 6'b0};
+
 wire [0:19] keypad0 = {joya_kb[8],joya_kb[9],joya_kb[10],joya_kb[11],joya_kb[12],joya_kb[13],joya_kb[14],joya_kb[15],joya_kb[16],joya_kb[17],joya_kb[6],joya_kb[7],joya_kb[18],joya_kb[19],joya_kb[3],joya_kb[2],joya_kb[1],joya_kb[0],joya_kb[4],joya_kb[5]};
 wire [0:19] keypad1 = {joyb_kb[8],joyb_kb[9],joyb_kb[10],joyb_kb[11],joyb_kb[12],joyb_kb[13],joyb_kb[14],joyb_kb[15],joyb_kb[16],joyb_kb[17],joyb_kb[6],joyb_kb[7],joyb_kb[18],joyb_kb[19],joyb_kb[3],joyb_kb[2],joyb_kb[1],joyb_kb[0],joyb_kb[4],joyb_kb[5]};
 wire [0:19] keypad[2] = '{keypad0,keypad1};

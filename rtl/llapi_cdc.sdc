@@ -37,14 +37,14 @@ namespace eval ::coleco_llapi_cdc {
         incr applied
     }
     foreach port {0 1} {
-        for {set bit 0} {$bit < 41} {incr bit} {
+        for {set bit 0} {$bit < 48} {incr bit} {
             bound $port [format {holding[%d]} $bit] [format {dst_data[%d]} $bit]
         }
-        bound $port {holding[41]} dst_valid
+        bound $port {holding[48]} dst_valid
         bound $port request_level arrived_meta
         bound $port captured_level returned_meta
         # These stages must survive and retain ordinary same-clock timing.
         foreach leaf {arrived_sync returned_sync} {exact $port $leaf}
     }
-    if {$applied != 88} {error "Coleco LLAPI CDC: incomplete physical net coverage"}
+    if {$applied != 102} {error "Coleco LLAPI CDC: incomplete physical net coverage"}
 }

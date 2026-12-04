@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "checked_date": "2026-12-04",
+  "upstream_repository": "MiSTer-devel/ColecoVision_MiSTer",
+  "upstream_branch": "master",
+  "upstream_commit": "af4d36f3440a2b77f75944ad931f8f58622d12a6",
+  "upstream_tree": "185976c2dbf49e50c353c57dedb1ce768b909d95",
+  "upstream_head_observed_at": "2026-12-04T20:43:26.060834+00:00",
+  "upstream_head_check_command": [
+    "git",
+    "ls-remote",
+    "--exit-code",
+    "--refs",
+    "https://github.com/MiSTer-devel/ColecoVision_MiSTer.git",
+    "refs/heads/master"
+  ],
+  "candidate_branch": "feature/llapi12-upstream-refresh",
+  "llapi_parent_commit": "01d9247c974dafd3d560962f8fb463d86b16430d",
+  "prior_controller_profile_base": "5a4bbe57649de22e2c7466b55b72bf3dbecdfc40",
+  "upstream_commits_integrated": [
+    {
+      "sha": "8cc408058f346b2648c0a6267054e71d3f88d17c",
+      "subject": "Update sys."
+    },
+    {
+      "sha": "5e8713cbc91b7d7abe4806cb87834b16d7348011",
+      "subject": "Release 20260603."
+    },
+    {
+      "sha": "084cf4c88a857812857ea859ec01b507b3641f0c",
+      "subject": "Save states: 8 slots in a .sst file mounted from the OSD (#27)"
+    },
+    {
+      "sha": "af4d36f3440a2b77f75944ad931f8f58622d12a6",
+      "subject": "Add keyboard-to-keypad input for players 1 and 2 (#29)"
+    }
+  ],
+  "driver_version": "1.2",
+  "driver_path": "llapi/rtl/llapi_protocol.sv",
+  "driver_sha256": "e25b23648bab350b452ddf95bc0c02bc0d53407a7751d3ca95de125f6c5de88a",
+  "controller_adapter_sha256": "c049811ae75104598d4872e109aef84447cbd41024aec600795968194fb48e75",
+  "atomic_mailbox_sha256": "8ea0b26b738940fc15382c4b032257bb2400003644f874b7f04abd80d9361c27",
+  "keyboard_helper_sha256": "ca2f34a2af287af14feb03a1e70c96352a4741f7f9307304b9214424871bbcd4",
+  "controller_type_ids": [
+    1,
+    34,
+    11,
+    47,
+    6,
+    14,
+    43,
+    4
+  ],
+  "manual_profiles": {
+    "0": {
+      "name": "USB",
+      "required_id": null
+    },
+    "1": {
+      "name": "Coleco",
+      "required_id": 1
+    },
+    "2": {
+      "name": "Coleco SAC",
+      "required_id": 34
+    },
+    "3": {
+      "name": "Jaguar",
+      "required_id": 11
+    },
+    "4": {
+      "name": "SNES NTT",
+      "required_id": 47
+    },
+    "5": {
+      "name": "Atari 5200",
+      "required_id": 6
+    },
+    "6": {
+      "name": "Intellivision",
+      "required_id": 14
+    },
+    "7": {
+      "name": "Atari keypad",
+      "required_id": 43
+    },
+    "8": {
+      "name": "Atari 7800",
+      "required_id": 4
+    },
+    "9": {
+      "name": "Generic raw",
+      "required_id": null,
+      "contract": "Explicit historical raw map for any standard valid report; no model-specific compatibility claim."
+    }
+  },
+  "profile_selection": "Independent manual P1/P2 selection in clk_core. Identity only validates a named map and does not change settings.",
+  "status_layout": {
+    "upstream_used_bits": [
+      0,
+      16
+    ],
+    "p1_input_bits": [
+      17,
+      20
+    ],
+    "p2_input_bits": [
+      21,
+      24
+    ],
+    "guard": "Fail if the pinned upstream control layout or native status rewrite changes."
+  },
+  "snapshot": {
+    "ports": 2,
+    "data_bits_per_port": 48,
+    "fields": "type8 + used raw buttons20 + main X/Y16 + strict HAT4",
+    "decode_clock": "clk_core",
+    "net_bounds": 102,
+    "net_bound_ns": 8.0
+  },
+  "clock_contract": {
+    "transport_hz": 50000000,
+    "native_pll_declared_hz": 42666000,
+    "vblank": "Independent two-stage synchronization into both50MHz transports."
+  },
+  "guide": {
+    "contract": "Each physical port displays one of the eight audited controller names/IDs, Other LLAPI, No LLAPI report or USB selected. The last report name is retained before OSD pauses the link; identity never changes the manual input.",
+    "state_codes": {
+      "0": "USB selected",
+      "1": "No LLAPI report",
+      "2": "Coleco ID1",
+      "3": "Coleco SAC ID34",
+      "4": "Jaguar ID11",
+      "5": "SNES NTT ID47",
+      "6": "Atari 5200 ID6",
+      "7": "Intellivision ID14",
+      "8": "Atari keypad ID43",
+      "9": "Atari 7800 ID4",
+      "10": "Other LLAPI"
+    },
+    "state_bits_per_port": 4,
+    "native_hps_mask_bits": 16,
+    "used_mask_bits": 8,
+    "main_parser_repository": "MiSTer-devel/Main_MiSTer",
+    "main_parser_commit": "5aed6c86986fb84eb2087ac7958750b94d952c8c",
+    "main_parser_path": "menu.cpp",
+    "main_parser_sha256": "e13ca3c2925d35daf6ec9f855b39afdcebfadd49501a584392ec1b22b40addbf",
+    "main_parser_lines": [
+      [
+        2251,
+        2259
+      ],
+      [
+        2657,
+        2665
+      ]
+    ],
+    "prefix_contract": "The official parser consumes repeated H/h conditions before the page marker, ORs each hide condition and displays only a matching four-bit state.",
+    "framework_modified": false
+  },
+  "usb_composition": "Same-player missing-control complements and full USB[31:20] preserved. Holding USB bit20 passes the entire same-player USB word to the unchanged native Savestates route; LLAPI resumes when released if its report is still valid.",
+  "native_keyboard": "Original key bindings and logical-player placement, via the existing byte-identical LLAPI reset/OSD release helper.",
+  "native_savestates": "Original eight-slot frontend, info messages, storage route, machine and memory implementation preserved; no LLAPI popup competes with save-state info.",
+  "native_declared_quartus": "17.0.2 Standard Edition",
+  "native_qsf_restored": true,
+  "toolchain_selected_for_build": null,
+  "native_multicorner_setting": "OFF; a later build wrapper must run explicit multicorner STA without relaxing source constraints.",
+  "inherited_build_recipe": "Explicitly blocked in this candidate: build_candidate.py exits2 before any compiler/artifact action; manual-only workflow exits2. Historical recipe remains in parent01d9247c and is not approved for native17/raw48.",
+  "planned_binary_name": "ColecoVision_Upstream_LLAPI12_Experimental_20261204.rbf",
+  "destination": "_SNAC+LLAPI Enhanced/_Experimental",
+  "existing_binary_replaced": false,
+  "quartus_compiled": false,
+  "rbf_generated": false,
+  "timing_accepted": false,
+  "physical_cdc_verified": false,
+  "hardware_tested": false,
+  "stable_accepted": false,
+  "publication": "not_performed",
+  "primary_sources": [
+    "https://github.com/MiSTer-devel/ColecoVision_MiSTer/tree/af4d36f3440a2b77f75944ad931f8f58622d12a6",
+    "https://github.com/MiSTer-LLAPI/ColecoVision_MiSTer/tree/01d9247c974dafd3d560962f8fb463d86b16430d",
+    "https://github.com/ulao/DeviceBuddy/blob/ebebde02951e61784d5d69d52e54f45d07fdb6ca/bliss_box_api.js",
+    "https://docs.google.com/spreadsheets/d/1Bk3j5kaKfV1tOfzCq3GLKFsff027RdmwOuSfBLM3Ims/edit",
+    "https://bliss-box.com/pages/integration",
+    "https://github.com/MiSTer-devel/Main_MiSTer/blob/5aed6c86986fb84eb2087ac7958750b94d952c8c/menu.cpp"
+  ],
+  "build_recipe_blocked": true
+}
